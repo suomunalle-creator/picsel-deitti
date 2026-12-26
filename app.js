@@ -11,6 +11,44 @@ const day=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Helsinki'}
 [['Aino',27,'Tampere'],['Eero',31,'Helsinki'],['Helmi',24,'Turku'],['Onni',35,'Oulu'],['Siiri',29,'Kuopio'],['Veeti',26,'Tampere']]
 .forEach(([n,a,c],i)=>db.users['t'+i]=db.users['t'+i]||{id:'t'+i,name:n+' (testi)',age:a,city:c,bio:'Keksitty testiprofiili.',photo:'',test:true,likesBack:i%2==0});
 
+// Tekoalyhahmot: keksittyja ja aina merkittyja
+`Amina|29|Helsinki|Sairaanhoitaja, juuret Somaliassa. Yövuorojen jälkeen paistan lettuja ja nukun koiran vieressä.
+Linnea|34|Oulu|Hitsaaja. Kädet aina vähän mustat. Rakennan saunaa, neuvot kelpaavat.
+Mei|27|Espoo|Koodari, sukua Chengdusta. Häviän sinulle shakissa vain kerran.
+Priya|31|Tampere|Hammaslääkäri. Teen liian tulista ruokaa ja pahoittelen jälkikäteen.
+Fatima|38|Turku|Opettaja ja kahden kissan henkilökunta. Kirpputorit ovat heikkouteni.
+Saana|24|Rovaniemi|Poroperheestä, opiskelen biologiaa. Moottorikelkka käynnistyy, herätyskello ei.
+Grace|33|Vantaa|Bussikuski, Ghanasta Suomeen lapsena. Laulan kuorossa ja ratissa hiljaa.
+Yuki|41|Helsinki|Keramiikkaa ja kylmäuintia. Mukini ovat vinoja tahallaan, yleensä.
+Valentina|28|Lahti|Kokki Kolumbiasta. Opettelen suomea, puhekieli voittaa vielä.
+Hilla|45|Joensuu|Metsuri. Puhun vähän, mutta kahvi on hyvää.
+Noor|26|Jyväskylä|Arkkitehtiopiskelija. Piirrän taloja, joihin en itse haluaisi muuttaa.
+Aino-Kaisa|36|Kuopio|Lypsän aamulla, tanssin lavatansseissa illalla.
+Leila|44|Espoo|Tilitoimiston pyörittäjä, Iranista. Runoja en kirjoita, kuitteja luen.
+Ronja|23|Pori|Automaalari ja rullaluistelija. Polvet täynnä tarinoita.
+Thandiwe|30|Tampere|Tutkin vesistöjä. Tulen Etelä-Afrikasta, avantoon en vieläkään.
+Kerttu|52|Mikkeli|Eläkepäivät ovat kaukana, mökki lähellä. Sienestän tosissani.
+Daniela|39|Vaasa|Sähköasentaja Romaniasta. Korjaan lamppusi, en huumorintajuasi.
+Siru|29|Helsinki|Tatuoija, hiljainen aamuisin. Piirrän sinut, jos istut paikallasi.
+Ngoc|35|Vantaa|Kukkakauppias, juuret Vietnamissa. Perjantaisin pho-keittoa.
+Marja|48|Seinäjoki|Rekkakuski. Kuuntelen äänikirjoja ja tiedän parhaat taukopaikat.
+Elif|32|Turku|Fysioterapeutti Turkista. Istut huonosti, tiedän sen jo.
+Vilma|25|Oulu|Pelaan roolipelejä ja myyn rautakaupassa. Tunnen ruuvisi.
+Isabel|46|Porvoo|Kuvataiteilija Chilestä. Maalia on hiuksissa useimpina päivinä.
+Katja|37|Kotka|Merivartija. Rauhallinen myrskyssä, hermostun palapeleistä.
+Aaliyah|27|Helsinki|Lastentarhanopettaja. Vapaapäivinä kiipeilen ja syön paahtoleipää.
+Olga|42|Lappeenranta|Pianonvirittäjä. Kuulen, jos tuolisi narisee.
+Meeri|31|Hämeenlinna|Eläintenhoitaja. Tuoksun joskus alpakalle.
+Sofia|33|Rauma|Laivansuunnittelija Kreikasta. Kaipaan aurinkoa, jäin silti.
+Tuuli|40|Kajaani|Palomies ja pitsinnyplääjä. Kyllä, molempia.
+Rahel|28|Jyväskylä|Leipuri, juuret Eritreassa. Herään kolmelta, treffit mieluiten päivällä.`.split('\n').forEach((r,i)=>{const [name,age,city,bio]=r.split('|');db.users['ai'+i]={id:'ai'+i,name,age:+age,city,bio,photo:'',test:true,ai:true}});
+const REPLIES=['Moi! Kiva osuma. Mitä teet tänään?','Kerro lisää, kuulostaa kiinnostavalta.','Haha, hyvä. Entä mikä on lempipaikkasi?'];
+function answer(bot,to){const n=db.msgs.filter(m=>m.from==bot&&m.to==to).length;db.msgs.push({from:bot,to,text:REPLIES[n%REPLIES.length]+' (automaattivastaus)'})}
+
+// Tekoaly tykkaa ihmisesta, jos esittelyissa on yhteisia kiinnostuksia (enintaan 5)
+const words=t=>new Set((String(t||'').toLowerCase().match(/[a-zåäö]{4,}/g)||[]).map(w=>w.slice(0,5)));
+const aiFans=u=>{const mine=words(u.bio);return Object.values(db.users).filter(o=>o.ai&&[...words(o.bio)].some(w=>mine.has(w))).slice(0,5).map(o=>o.id)};
+
 function quota(u){
   if(u.day!==day()){u.day=day();u.dl=0;u.ds=0;u.dr=0}
   return u;
@@ -23,12 +61,12 @@ function drop(u){ // taso vaihtuu, kun tykkaykset loppuvat; ylijaaneet superit j
 const fresh=()=>({tier:'pro',likes:300,supers:15,undos:30,day:day(),dl:0,ds:0,dr:0});
 const supersLeft=u=>u.supers+(u.tier=='plus'?1-u.ds:0);
 const likesLeft=u=>u.tier=='perus'?20-u.dl:u.likes;
-const pub=u=>({id:u.id,name:u.name,age:u.age,city:u.city,bio:u.bio,photo:u.photo});
+const pub=u=>({id:u.id,name:u.name,age:u.age,city:u.city,bio:u.bio,photo:u.photo,ai:!!u.ai});
 const status=u=>({...pub(u),tier:u.tier,likes:likesLeft(u),supers:supersLeft(u),undos:u.undos,
   seeLikers:u.tier=='pro',canRequest:u.tier=='pro'&&u.dr<1,offer:u.tier=='plus'&&u.likes<=30,filter:u.filter||{}});
 const blocked=(a,b)=>db.blocks.some(x=>(x[0]==a&&x[1]==b)||(x[0]==b&&x[1]==a));
 const swipe=(a,b)=>(db.swipes[a]||[]).find(s=>s.id==b);
-const liked=(a,b)=>{const s=swipe(a,b);if(s)return s.type!='pass';return !!(db.users[a]&&db.users[a].likesBack&&!db.users[b].test)};
+const liked=(a,b)=>{if(db.users[a]&&db.users[a].ai){const x=swipe(b,a);if(x)return x.type!='pass';return !!db.users[b]&&aiFans(db.users[b]).includes(a)}const s=swipe(a,b);if(s)return s.type!='pass';return !!(db.users[a]&&db.users[a].likesBack&&!db.users[b].test)};
 const matched=(a,b)=>!blocked(a,b)&&((liked(a,b)&&liked(b,a))||db.requests.some(r=>r.ok&&((r.from==a&&r.to==b)||(r.from==b&&r.to==a))));
 const fail=m=>{throw new Error(m)};
 const text=(v,n)=>String(v||'').trim().slice(0,n);
@@ -105,7 +143,7 @@ const api={
     if(u.tier!='pro'||u.dr>=1)fail('Viesti ilman osumaa: vain Pro, 1 päivässä.');
     if(!t)fail('Kirjoita viesti.');if(/https?:|www\./i.test(t))fail('Linkit eivät ole sallittuja.');
     if(db.requests.some(r=>(r.from==u.id&&r.to==o.id)||(r.from==o.id&&r.to==u.id)))fail('Viestipyyntö on jo olemassa.');
-    db.requests.push({from:u.id,to:o.id,text:t});u.dr++;return status(u);
+    db.requests.push({from:u.id,to:o.id,text:t,ok:!!o.ai});u.dr++;if(o.ai){db.msgs.push({from:u.id,to:o.id,text:t});answer(o.id,u.id)}return status(u);
   },
   respond(d,u){
     const r=db.requests.find(r=>r.to==u.id&&r.from==d.id&&!r.ok&&!r.no)||fail('Pyyntöä ei löydy.');
@@ -118,7 +156,7 @@ const api={
   },
   send(d,u){
     if(!db.users[d.id]||!matched(u.id,d.id))fail('Ei osumaa.');
-    const t=text(d.text,1000)||fail('Tyhjä viesti.');db.msgs.push({from:u.id,to:d.id,text:t});return{ok:true};
+    const t=text(d.text,1000)||fail('Tyhjä viesti.');db.msgs.push({from:u.id,to:d.id,text:t});if(db.users[d.id].ai)answer(d.id,u.id);return{ok:true};
   },
   block(d,u){if(!db.users[d.id])fail('Ei löydy.');db.blocks.push([u.id,d.id]);return{ok:true}},
   report(d,u){if(!db.users[d.id])fail('Ei löydy.');db.reports.push({from:u.id,about:d.id,text:text(d.text,300),day:day()});return api.block(d,u)},
@@ -157,11 +195,12 @@ function photoInput(){var f=input('','file'),o={el:f,data:''};f.accept='image/*'
  var s=Math.min(1,600/Math.max(i.width,i.height)),c=el('canvas');c.width=i.width*s;c.height=i.height*s;c.getContext('2d').drawImage(i,0,0,c.width,c.height);o.data=c.toDataURL('image/jpeg',0.8)};
  i.src=URL.createObjectURL(f.files[0])};return o}
 function card(p){var c=el('div','',null,'card');if(p.photo){var i=el('img');i.src=p.photo;i.alt=p.name;c.appendChild(i)}
+ if(p.ai)c.appendChild(el('small','🤖 Tekoäly'));
  c.appendChild(el('h2',p.name+', '+p.age));c.appendChild(el('small',p.city));c.appendChild(el('p',p.bio));return c}
 function auth(){m.innerHTML='';var e=input('Sähköposti','email'),p=input('Salasana (väh. 8 merkkiä)','password');
  var n=input('Etunimi'),a=input('Ikä','number'),c=input('Paikkakunta'),b=input('Kerro itsestäsi','area'),ph=photoInput();
  add(e,p,el('button','Kirjaudu',async function(){setTok((await call('login',{email:e.value,password:p.value})).token);swipeView()}),
- el('h3','Uusi tili'),el('p','Alussa Pro-edut ilmaiseksi: 300 tykkäystä, 15 supertykkäystä. Sitten Plus (200 tykkäystä) ja Perus (20 päivässä). Mitään ei veloiteta automaattisesti. Hintaa ei ole vielä päätetty.'),
+ el('h3','Uusi tili'),el('p','Huom: mukana on myös tekoälyprofiileja. Ne on merkitty 🤖-merkillä.'),el('p','Alussa Pro-edut ilmaiseksi: 300 tykkäystä, 15 supertykkäystä. Sitten Plus (200 tykkäystä) ja Perus (20 päivässä). Mitään ei veloiteta automaattisesti. Hintaa ei ole vielä päätetty.'),
  n,a,c,b,ph.el,el('button','Luo tili',async function(){setTok((await call('register',{email:e.value,password:p.value,name:n.value,age:a.value,city:c.value,bio:b.value,photo:ph.data})).token);swipeView()}))}
 async function head(){me=await call('me');m.innerHTML='';var r=el('div','',null,'row');
  r.append(el('button','Selaa',swipeView,'alt'),el('button','Tykkääjät',likers,'alt'),el('button','Viestit',inbox,'alt'),el('button','Profiili',prof,'alt'));
@@ -179,8 +218,8 @@ async function likers(){await head();(await call('likers')).list.forEach(functio
 async function inbox(){await head();var x=await call('inbox');add(el('h3','Viestipyynnöt'));
  x.requests.forEach(function(p){add(card(p),el('p',p.text),el('button','Hyväksy',async function(){await call('respond',{id:p.id,accept:true});inbox()}),
  el('button','Hylkää',async function(){await call('respond',{id:p.id,accept:false});inbox()},'alt'));safety(p,inbox)});
- add(el('h3','Osumat'));x.matches.forEach(function(p){add(el('button',p.name,function(){chat(p)},'alt'))})}
-async function chat(p){await head();var l=(await call('msgs',{id:p.id})).list;add(el('h3',p.name));
+ add(el('h3','Osumat'));x.matches.forEach(function(p){add(el('button',p.name+(p.ai?' (tekoäly)':''),function(){chat(p)},'alt'))})}
+async function chat(p){await head();var l=(await call('msgs',{id:p.id})).list;add(el('h3',p.name+(p.ai?' (tekoäly)':'')));
  l.forEach(function(x){add(el('div',(x.mine?'Sinä: ':'')+x.text,null,'card'))});var t=input('Viesti');
  add(t,el('button','Lähetä',async function(){await call('send',{id:p.id,text:t.value});chat(p)}),el('button','Päivitä',function(){chat(p)},'alt'));safety(p,inbox)}
 async function prof(){await head();var f=me.filter,n=input('Etunimi','',me.name),a=input('Ikä','number',me.age),c=input('Paikkakunta','',me.city),b=input('Esittely','area',me.bio),ph=photoInput();
